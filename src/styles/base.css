@@ -768,6 +768,7 @@
       font-size: 0.875rem;
     }
     .eu-sync-readouts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       margin-top: 1.5rem;
       text-transform: uppercase;
     }
