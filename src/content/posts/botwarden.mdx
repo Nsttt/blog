@@ -1,0 +1,104 @@
+---
+title: "How I Use Bitwarden with Coding Agents"
+description: "I built botwarden so my coding agent can run integration tests without pasting API keys into chat. What exactly am I giving it access to when I unlock Bitwarden?"
+image: "./images/botwarden.svg"
+socialCard:
+  label: "botwarden"
+  headline: "Bitwarden for\ncoding agents"
+  illustration: botwarden
+pubDate: "2026-12-11T21:51:52Z"
+expectedReadTime: 5
+tags: ["bitwarden", "ai", "security", "typescript", "bun"]
+draft: false
+---
+
+I wrote a CLI to keep secrets out of my coding agent's context. [One of its tests](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/test/cli.test.ts#L45-L72) fails if it _doesn't_ get a GitHub password and an OpenAI API key back on stdout.
+
+They're both fake. I'd quite like to keep my GitHub account.
+
+When I [moved my homelab to Komodo](/blog/my-planetary-datacenter-ii/), I went through the trouble of encrypting the secrets, only to have `docker compose config` print them in plain text and Komodo very helpfully save the output.
+
+When a coding agent is driving the terminal, that same output can end up in the conversation.
+
+I want to be able to tell the agent to run the integration tests and go make a coffee. It's a bit annoying to come back and find out it's spent the last ten minutes waiting for me to paste an API key into the chat.
+
+[Kit Langton](https://github.com/kitlangton) had already built [2password](https://github.com/kitlangton/2password) for exactly this. There's just one small problem. I use Bitwarden.
+
+So I ported it and called it [botwarden](https://github.com/Nsttt/botwarden).
+
+## What goes in the chat?
+
+Say the tests need `OPENAI_API_KEY`. The agent runs `botwarden find openai`. Here's the actual output against the fake vault I use in the tests.
+
+```json
+{
+  "matches": [
+    {
+      "ref": "bw://22222222-2222-4222-8222-222222222222/field/credential",
+      "title": "OpenAI API Key",
+      "kind": "secure-note"
+    }
+  ]
+}
+```
+
+To get those few lines of JSON, `find` calls `bw list items` and gets back the contents of the vault, decrypted. That's a hell of a lot of data to accidentally dump into a chat because you wanted to know what you called an API key.
+
+So [the code that talks to the vault](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/src/vault.ts) builds a much smaller object for each item. By the time the search code gets to look at it, the field values are already gone.
+
+I made up the `bw://` bit. Bitwarden lets you have several items with the same name, so the first part is the ID of the item. The rest tells botwarden which field to read.
+
+Why a secure note? I could have put the key in the password field of a login, at which point my browser extension would quite happily offer to log me into OpenAI with my API key.
+
+So when you save an API key with botwarden, it creates a secure note with a hidden field called `credential`. That's where the last bit of the URL comes from.
+
+The agent can now run the tests.
+
+```sh
+botwarden run \
+  --env "OPENAI_API_KEY=bw://22222222-2222-4222-8222-222222222222/field/credential" \
+  -- bun test
+```
+
+Under the hood, botwarden asks the [Bitwarden CLI](https://bitwarden.com/help/cli/) for that item, grabs the value of `credential` and starts `bun test` with `OPENAI_API_KEY` in its environment. The test runner sees the key. The agent sees the test results.
+
+For a project with a few of these, I can put the same `NAME=bw://…` assignments in a `.env.tpl` file, one per line. Botwarden resolves them in memory when it starts the tests.
+
+```sh
+botwarden env run .env.tpl -- bun test
+```
+
+There's a nice side effect when I have the same repo checked out in five different worktrees. If I rotate the key in the same Bitwarden item, I have precisely zero `.env` files to go and update. If I changed it from my phone, I can run `botwarden sync` to bring the CLI's local copy up to date.
+
+## What did I just unlock?
+
+On my Mac, the first time the agent needs something from a locked vault, I get a dialog with the botwarden subcommand and the directory it's running in. I type my master password there. Botwarden uses it to run `bw unlock` and saves the resulting session key in Keychain.
+
+The directory is particularly handy when I've got those five worktrees open. Looking at that dialog you'd be forgiven for thinking I was approving a single command.
+
+**I'm unlocking my entire vault.**
+
+With 1Password you can give a service account access to a single vault. The session I get back from `bw unlock` can access everything my Bitwarden account can. Passing `--folder` to `find` filters the search results. The next command can just leave it out.
+
+And that command doesn't have to ask me again. An agent running as my user can use the saved session to explicitly read a secret. I run `botwarden lock` to forget the saved session and lock the vault.
+
+If you want to try it, here's how to install botwarden and its [agent skill](https://github.com/Nsttt/botwarden/tree/main/skills/botwarden) with [Bun](https://bun.sh/). You'll need to be logged in to the Bitwarden CLI with `bw login`.
+
+```sh
+bun add -g botwarden
+bunx skills add Nsttt/botwarden
+```
+
+## About those two secrets
+
+Every fake secret in [the test vault](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/test/harness.ts) contains the word `SECRET`. So the test for `botwarden find` has this lovely little assertion.
+
+```ts
+expect(result.stdout + result.stderr).not.toContain("SECRET")
+```
+
+A few lines down, the test for `botwarden run` gives it two references and asks it to start a little program that prints a handful of environment variables. I check that the GitHub password and the API key both made it through, and that Bitwarden's own session key, master password and client secret are all missing.
+
+That little program is doing exactly what `docker compose config` did to me. A perfectly innocent `console.log(config)` in a failing test would do it too. I have to trust both the agent and the code I'm asking it to run.
+
+So before I go make that coffee, I have a look at what `bun test` is actually going to run.
