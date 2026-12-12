@@ -3,7 +3,7 @@ import StatTile from "./evangelion/statTile";
 
 interface SearchProps {
   placeholder?: string;
-  archiveStats?: { count: number; topics: number; years: number };
+  archiveStats?: { count: number; topics: number };
   itemClass: string;
   containerId: string;
   toolName?: string;
@@ -39,7 +39,6 @@ export default function Search(props: SearchProps) {
         ? searchLower.slice(1)
         : "";
     let visibleCount = 0;
-    let years = 0;
     const topics = new Set<string>();
 
     items.forEach((item) => {
@@ -73,7 +72,6 @@ export default function Search(props: SearchProps) {
           `.${props.itemClass}:not([hidden])`,
         ).length;
         group.hidden = count === 0;
-        if (count) years++;
 
         const id = group.querySelector("h2")?.id;
         const link = container?.querySelector<HTMLElement>(
@@ -92,7 +90,7 @@ export default function Search(props: SearchProps) {
       });
 
     if (props.archiveStats) {
-      setStats({ count: visibleCount, topics: topics.size, years });
+      setStats({ count: visibleCount, topics: topics.size });
     }
     setNoResults(visibleCount === 0);
     if (container) container.hidden = visibleCount === 0;
@@ -167,7 +165,6 @@ export default function Search(props: SearchProps) {
           >
             <StatTile label="Entries" value={current().count} />
             <StatTile label="Tags" value={current().topics} />
-            <StatTile label="Years" value={current().years} />
           </div>
         )}
       </Show>

@@ -1,5 +1,4 @@
 ---
-import dayjs from "dayjs";
 import type { FeedEntry } from "../utils/archive";
 import FeedList from "./feedList.astro";
 import Search from "./search";
@@ -14,7 +13,6 @@ const talks = title === "Talks";
 const tags = new Set(
   entries.flatMap(({ data }) => data.tags.map((tag) => tag.toLowerCase())),
 );
-const years = new Set(entries.map(({ data }) => dayjs(data.pubDate).year()));
 ---
 
 <div class:list={["page", "collection", title.toLowerCase()]}>
@@ -28,7 +26,6 @@ const years = new Set(entries.map(({ data }) => dayjs(data.pubDate).year()));
       archiveStats={{
         count: entries.length,
         topics: tags.size,
-        years: years.size,
       }}
       placeholder="Keyword or #tag…"
       itemClass="feed-item"
