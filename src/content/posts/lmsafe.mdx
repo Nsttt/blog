@@ -7,99 +7,37 @@ socialCard:
   headline: "Hugging Face\non my NAS"
   illustration: lmsafe
 pubDate: "2026-12-19T12:00:00Z"
-expectedReadTime: 5
+expectedReadTime: 2
 tags: ["ai", "homelab", "self-hosting", "typescript", "hugging-face"]
 draft: false
 ---
 
-One of the nice things about running a model locally is that whoever uploaded it to Hugging Face can take it down tomorrow and I can carry on using it.
+If a model disappears from Hugging Face tomorrow, I can still run it locally.
 
 Provided I haven't deleted it to make room for another model.
 
-Even if the repo is still there, the author might have restricted access to it or replaced the file I downloaded. Best case scenario, I get to download tens of gigabytes all over again.
+I have a NAS at home. Why am I downloading the same model twice?
 
-I already have a NAS at home. Why am I downloading the same model twice?
-
-So I wrote [LMSafe](https://lmsafe.nstlopez.com), a self-hosted app for archiving Hugging Face models and datasets. The first release was [v0.1.0](https://github.com/Nsttt/lmsafe/releases/tag/v0.1.0).
+So I wrote [LMSafe](https://lmsafe.nstlopez.com) to keep a copy of my models and datasets there.
 
 ![A search for SmolLM2 in LMSafe. Two models are marked "In safe" and a blue line shows the progress of a third download.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/discover.png)
 
-I borrowed the two lines per model and the author's avatar from [Hugging Face](https://huggingface.co/models). I added the yellow masthead to make it look like an old supply catalogue.
+I can archive a whole repo or pick just the GGUF file I want. LMSafe checks each file against the hash Hugging Face publishes. If the author fixes a typo in the README, the next update only downloads the README.
 
-The bit I wanted to add was that little green "In safe" next to the models I already have.
+The [code is on GitHub](https://github.com/Nsttt/lmsafe). You can [run it with Docker Compose](https://lmsafe.nstlopez.com/docs/).
 
-I can browse trending models, sort by downloads or likes and filter by task and library. I can archive the whole repo or, say, pick just the GGUF file for the quantization I want to try.
-
-![The SmolLM2 model card in dark mode. The panel on the right shows the copy in my archive.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/model-dark.png)
-
-## How much of the file do I have?
+## Where do I resume the download?
 
 ![LMSafe has downloaded 2.5 GB of the 3.2 GB model.safetensors file for SmolLM2-1.7B-Instruct.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/jobs.png)
 
-Say I restart the server at this point. I've downloaded 2.5 GB of `model.safetensors`. Can I ask Hugging Face to send me the rest of the file starting at 2.5 GB?
+Say I restart the server here. I've downloaded 2.5 GB of `model.safetensors`, but I haven't necessarily downloaded the _first_ 2.5 GB. I use several HTTP `Range` requests in parallel, so I could be missing a chunk in the middle.
 
-I haven't necessarily downloaded the _first_ 2.5 GB. I use several HTTP `Range` requests in parallel, so I could have the end of the file and still be missing a chunk in the middle.
+And if I check the file size on disk, it says 3.2 GB. I [set it to that size](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L108-L118) before I write a single byte.
 
-And if I check the size of the file on disk it'll tell me I have all 3.2 GB. I [set it to that size](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L108-L118) before I start writing to it.
+I keep a little JSON file next to the partial download with the byte ranges I've written. When LMSafe starts up again it [asks for the gaps](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L231-L241).
 
-I keep a `.part` file under `.lmsafe/` and a little JSON file next to it with the byte ranges I've written to disk. When LMSafe starts up again it [asks for the gaps](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L231-L241). The same thing works if I pause the download, lose the connection or the CDN stops answering.
+Each finished archive has its own `.lmsafe.json`. If I lose the SQLite database, I can point a fresh install at the same [NFS share](https://lmsafe.nstlopez.com/docs/stores/), click _Rescan_ and get my catalogue back.
 
-Once I have the whole file, LMSafe flushes it to disk and renames it to `model.safetensors`. If I'm updating a model I can keep using the old copy right up until that rename.
-
-LMSafe compares the hash of each file with the one Hugging Face publishes. That's SHA-256 for Git LFS files and the Git blob hash for regular files. If the hashes don't match, LMSafe makes one more attempt to download the file.
-
-LMSafe also checks for changes upstream. If the author fixes a typo in the README, I only have to download the README.
-
-## What's on my NAS?
-
-I call the directory where I keep the archives a _store_. Here's where the model above and a dataset called SQuAD go in the same store.
-
-```text
-HuggingFaceTB/SmolLM2-1.7B-Instruct/
-datasets/rajpurkar/squad/
-```
-
-I borrowed the `datasets/` bit from [the URL for SQuAD](https://huggingface.co/datasets/rajpurkar/squad). Hugging Face reserves the name `datasets`, so I don't have to worry about someone uploading a model under that account. I can use the same code to download, verify and update both.
-
-The filters are a little different. For datasets I can pick the modality, number of rows, format and task.
-
-![The Question Answering filter on the Datasets page, with rajpurkar/squad marked "In safe".](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/datasets.png)
-
-Each of those directories has a `.lmsafe.json` file describing the archive. If I lose the SQLite database I can point a fresh install at the same store, click _Rescan_ and get my catalogue back. LMSafe skips the directories the NAS adds to the share, like `@eaDir`, `#recycle` and `.snapshot`.
-
-## SQLite over NFS
-
-In my case the SQLite database is on the NAS too. I mount both over NFS.
-
-SQLite's [write-ahead log](https://sqlite.org/wal.html) needs shared memory, which is a problem over NFS. So on startup LMSafe reads the mount table to find out where the database lives. You can have all your models on the NAS and still use WAL if you keep the database on a local disk.
-
-On my setup it uses a rollback journal and holds an exclusive lock for as long as LMSafe is running. It does the same on SMB, FUSE and Docker Desktop bind mounts. The lock keeps a second instance out of the database, assuming the share actually supports locking. LMSafe warns you about `nolock` and `soft` mounts.
-
-If you keep just the models on the NAS and it goes offline, the check for that store times out. You'll see "not responding" next to it and can keep using the app.
-
-I use `node:sqlite` in the API and write the queries in plain `.sql` files. [reylo](https://reylo.dev) reads the schema and generates the TypeScript types for each query.
-
-## Running LMSafe
-
-The [code is on GitHub](https://github.com/Nsttt/lmsafe) under the MIT license. It's a TypeScript monorepo managed with pnpm. I used Fastify 5 on Node 26 for the API, React 19 with TanStack Router, Query and Tailwind 4 for the web app, and Rolldown to bundle it.
-
-The Compose file pulls `ghcr.io/nsttt/lmsafe` for amd64 or arm64.
-
-```sh
-curl -fsSLO https://raw.githubusercontent.com/Nsttt/lmsafe/main/compose.yaml
-curl -fsSL https://raw.githubusercontent.com/Nsttt/lmsafe/main/.env.example -o .env
-# Set LMSAFE_PUBLIC_URL in .env
-docker compose up -d
-```
-
-As of [v0.2.0](https://github.com/Nsttt/lmsafe/releases/tag/v0.2.0) you can sign in with a password or use an OpenID Connect provider. If you haven't configured either, whoever opens LMSafe first gets to set the admin password. If you're putting it on the internet, set `LMSAFE_PASSWORD` in `.env` before you start it.
-
-Once you're signed in, LMSafe asks for a [Hugging Face token](https://huggingface.co/settings/tokens). A read token is enough.
-
-I can start a download from my phone and the model goes straight to the NAS.
-
-![The same SmolLM2 search on a phone, with the download at 64%.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/phone.png)
-
-Towards the end of [My Planetary Datacenter II](/blog/my-planetary-datacenter-ii/#about-that-button) I mentioned that I'd like to buy a dedicated machine to run models on.
+In [My Planetary Datacenter II](/blog/my-planetary-datacenter-ii/#about-that-button) I mentioned that I'd like to buy a dedicated machine to run models on.
 
 At least I know how I'm going to move the models over. I'll mount the same NFS share.
