@@ -26,17 +26,23 @@ I can archive a whole repo or pick just the GGUF file I want. LMSafe checks each
 
 The [code is on GitHub](https://github.com/Nsttt/lmsafe). You can [run it with Docker Compose](https://lmsafe.nstlopez.com/docs/).
 
-## Where do I resume the download?
+## How much space is left on my NAS?
 
-![LMSafe has downloaded 2.5 GB of the 3.2 GB model.safetensors file for SmolLM2-1.7B-Instruct.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/jobs.png)
+When I open _Stores_, LMSafe asks the filesystem how much space I have left. How long do you think it takes to get an answer if I turn off the NAS?
 
-Say I restart the server here. I've downloaded 2.5 GB of `model.safetensors`, but I haven't necessarily downloaded the _first_ 2.5 GB. I use several HTTP `Range` requests in parallel, so I could be missing a chunk in the middle.
+On a hard NFS mount, it can take until I turn it back on.
 
-And if I check the file size on disk, it says 3.2 GB. I [set it to that size](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L108-L118) before I write a single byte.
+I put a timeout on the check. The page now says "not responding", but one of Node's worker threads is still waiting for the NAS. If I make the same call on every refresh, I can use up the entire pool just by reloading the page.
 
-I keep a little JSON file next to the partial download with the byte ranges I've written. When LMSafe starts up again it [asks for the gaps](https://github.com/Nsttt/lmsafe/blob/v0.1.0/apps/server/src/download/engine.ts#L231-L241).
+So while that call is still pending, [each refresh waits on it](https://github.com/Nsttt/lmsafe/blob/a656c7954faea939b7f24788f5a582a8cde49e0c/apps/server/src/services/stores.ts#L19-L36).
 
-Each finished archive has its own `.lmsafe.json`. If I lose the SQLite database, I can point a fresh install at the same [NFS share](https://lmsafe.nstlopez.com/docs/stores/), click _Rescan_ and get my catalogue back.
+My [advice in the docs](https://lmsafe.nstlopez.com/docs/stores/) is to keep SQLite on a local disk and put the models on the NAS.
+
+Of course, I put SQLite on the NAS too.
+
+SQLite's write-ahead log normally relies on shared memory, which doesn't work across machines. On Linux I check `/proc/self/mountinfo` to see where the database lives. On NFS and SMB, LMSafe [uses a rollback journal](https://github.com/Nsttt/lmsafe/blob/a656c7954faea939b7f24788f5a582a8cde49e0c/apps/server/src/db/index.ts#L55-L64) and holds an exclusive lock on the database until it exits.
+
+That keeps a second instance out of the database as long as the share supports locking. If the NAS goes offline, though, my whole app can still hang waiting for SQLite.
 
 In [My Planetary Datacenter II](/blog/my-planetary-datacenter-ii/#about-that-button) I mentioned that I'd like to buy a dedicated machine to run models on.
 
