@@ -1,146 +1,185 @@
 ---
 title: "and yet your journey is far from over"
-description: "Ten years between stuffing a Raspberry Pi Zero into a Game Boy and running Bad Apple across 5,258 microfrontends on stage in Shanghai. Looking back, the biggest change wasn't getting better at building things."
+description: "In 2016 I put a Raspberry Pi inside a Game Boy. Ten years later I was in Shanghai playing Bad Apple with 5,258 microfrontends. I went through my old projects, posts and photos to see what happened in between."
 image: "./images/ten-years-of-terrible-ideas.webp"
 pubDate: "November 23, 2026"
-expectedReadTime: 9
+expectedReadTime: 12
 tags: ["personal", "career", "travel", "conferences", "module federation"]
 draft: false
 ---
 
-There are two photos on this site taken about ten years apart.
+I was going through the projects on this site and came across this little guy.
 
-In the first one, from around 2016, I'm holding a [Game Boy with a Raspberry Pi Zero stuffed inside](/projects/gameboy/). In the second, from July 2026, I'm on stage at ViteConf Shanghai while [Bad Apple plays through 5,258 microfrontends](/projects/bad-apple-module-federation/) on a screen a few times taller than I am.
+![My Game Boy Zero with a 3DS stick in the middle of the case](../projects/images/gameboy-opt.webp)
 
-Looking at them side by side, the easy conclusion is that I just got a lot better at building things. Honestly, I don't think that's true. The Game Boy was already pretty ridiculous in its own right.
+I made [this Game Boy](/projects/gameboy/) sometime around 2016. Inside the case there's a Raspberry Pi Zero running RetroPie, a bunch of 3D-printed parts and two of the three USB ports.
 
-What changed is that I stopped keeping everything to myself. In 2016 I finished the Game Boy, showed basically nobody, and moved on. In 2026 I put a silly demo on a screen in front of a room full of people. Between those two moments there was an internship, three jobs, starting my own company, around twenty talks, and two months bouncing around the United States. Looking back, most of the good things that happened didn't come from the building itself. They came from putting the work in front of people.
+You can't see my favorite bit in the picture. I wired the SD card slot on the Pi to the original cartridge reader. You could put the SD card inside a Game Boy cartridge and plug it into the back of the console.
 
-## 2016: The Game Boy
+I went through all that trouble to make a Game Boy take Game Boy cartridges again.
 
-The Game Boy came out in 1989 and the Raspberry Pi Zero came out in late 2015. Sometime in 2016 I crammed one into the other, running RetroPie, with three USB ports and a 3DS stick mounted in the middle of the shell.
+I put [a few pictures on Imgur](https://imgur.com/gallery/RBzNijH) and that was about it.
 
-My favorite part is still the cartridge. I wired the SD card slot into the original cartridge reader so the SD card sits inside an actual Game Boy cartridge. There's zero practical reason for that. I just thought it looked right.
+The other picture I was looking at was taken in July this year. I'm in Shanghai, standing next to a massive Chrome DevTools window, playing [Bad Apple with 5,258 microfrontends](/projects/bad-apple-module-federation/).
 
-![The Game Boy Zero](../projects/images/gameboy-opt.webp)
+The pictures are about ten years apart. Looking through what I'd made in between, I found this in the write-up for my [Netflix clone](/projects/netflix_clone/) back in 2020.
 
-And then I threw the photos into an Imgur gallery and called it a day. No repo, no write-up, nobody to really share it with. I was happy I pulled it off, and then it just sat in a drawer.
+> On the other hand, the video player ended up being quite complicated, understandably, since it's the key to the service, so I just made it play a stock video and called it a day.
 
-## School and building for someone else
+I should've stuck with that implementation.
 
-From 2018 to 2020 I studied systems and networks at a vocational school in Galicia called CIFP Rodolfo Ucha (keep that name in mind, it comes back later). After that I did a two-year game development program with Unity and C#.
+## What I did after class
 
-On the side, I was building the standard junior portfolio: a React to-do list, a Netflix clone, an Instagram clone. A Netflix clone isn't exactly thrilling engineering, sure, but it's something a hiring manager can glance at and immediately understand. Up until then I'd only built things for myself, so thinking about what another person might care about was new to me.
+In 2018 I started studying systems and networks at CIFP Rodolfo Ucha in Ferrol. A year later I also started a two-year course on game development with Unity and C#.
 
-The projects from that stretch that I'm still fond of are the ones that had a real reason to exist:
+I spent a fair amount of time playing Black Desert Online. After a siege, somebody had to sit down and copy the scores of over a hundred players into Excel by hand. So I made [a little app](/projects/scores/) that ran a screenshot of the scoreboard through Tesseract and gave you a PDF you could copy the scores from.
 
-- a [score analyzer](/projects/scores/) for Black Desert Online, because people were tracking war scores for 100+ players by hand in spreadsheets
-- [nst.sh](/projects/nst_sh/), a URL shortener, because I once had to read an IP address and a port out loud to a friend at a party so he could open one of my apps
-- a [COVID tracker in Vue](/projects/covid/), mostly because every job listing in my city kept asking for Vue
+Why I went with a PDF when the whole point was to put the data in Excel is a very good question.
 
-That last one says a lot about where my head was at. Even if the audience was just local job postings, I was finally building with someone else in mind.
+Around the same time I was at a party with some friends and wanted to show one of them an app I'd made. I asked him to take out his phone and started dictating the IP address of my VPS. And the port.
 
-It worked well enough. In October 2020 I landed an internship at Hospital Arquitecto Marcide, building a React log viewer for the Galician public health service and deploying camera infrastructure on Docker Swarm. A few months later, in April 2021, I published the first post on this blog. All it said was "nothing to see here", and then in italics, "for now".
+I started putting everything on subdomains after that. Some of the URLs were still a pain to type on a phone, so I bought [nst.sh](/projects/nst_sh/) and wrote my own URL shortener.
 
-## NEXIONA and going quiet
+My portfolio around 2020 also included [a to-do list in React](/projects/todo/), [a GitHub project finder](/projects/githunter/) and [a Helltaker fan page](/projects/demon_harem/). In October I started an internship at Hospital Arquitecto Marcide. I wrote a log viewer in React for the Galician public health service and helped deploy cameras using Docker Swarm.
 
-In September 2021 I joined NEXIONA, an industrial IoT company, as a frontend engineer. By January 2023 I was lead architect, working with three teams and about fifteen engineers. One of the things I got to do there was migrate the builds from Webpack 3 to Vite, which should give you a pretty good idea of how old that codebase was.
+I wanted to carry on studying but I missed out on a place in the higher vocational course. I could wait for a spot to open up or start applying for jobs. I applied to pretty much everything I could find.
 
-(I also enrolled in a web development diploma in 2021 and finally finished it in 2025, four years into already being paid to do web development.)
+You can tell what the job offers around here looked like by going through my projects. In June 2021 I wrote a whole paragraph about how many companies were asking for Vue to explain why I'd made [yet another COVID tracker](/projects/covid/).
 
-On a CV, that stretch looks great. In reality, I'd gone completely dark outside of work.
+When I got an interview at NEXIONA it turned out they used some of the same tools I'd been playing with after class. We spent a good chunk of the interview talking about my projects. I got the job.
 
-In June 2023 I wrote [a post about my GitHub contribution graph](/blog/reflections-on-a-github-contribution-graph/) because it had gone totally empty. Every bit of energy was going into the day job. In that same post I wrote about impostor syndrome and feeling like a tiny fish whenever I was around people I admired. Back in 2016 I had a cool project and no audience; in 2023 I had a title and a team, and nothing of my own to share.
+That September I started working there as a frontend engineer. I also enrolled in a web development course that year.
 
-## JSDay Canarias and getting back out there
+## Nothing to see here
 
-In that 2023 post I laid out a whole comeback plan: a to-do app, finishing personal projects, a reading list. All very reasonable stuff.
+In December 2022 I [migrated this site to Astro](https://github.com/Nsttt/blog/commit/66034fa39c3defc4d97403db2b40afa1f575d33a).
 
-Looking back at it though, none of those habits were what got me moving again. It was going to a conference.
+This was [the only post on the blog](/blog/hello-world/) at the time. I'm quoting it in full.
 
-I went to JSDay Canarias and ended up in a room with [Kent](https://twitter.com/kentcdodds), [Tejas](https://twitter.com/TejasKumar_), [Aleksandra](https://twitter.com/aleksandrasays), [Sandrina](https://twitter.com/a_sandrina_p), and Stoyko from the T3 community. I wrote at the time that being around them felt like mainlining motivation, and I still stand by that.
+> Here I am. Pretty much my very first post so nothing to see here.
+>
+> _for now_.
 
-A year later I was the one holding the mic. In April 2024 I gave a talk about Effect at Coruña WTF, a local meetup. Then one on WireGuard and ZeroTier for the CNCF community, and another one about tRPC.
+Two days later I was working on the Lighthouse score.
 
-2024 was also a bit of a chaotic year job-wise. I left NEXIONA in May, spent a few months at Fever building self-service kiosks on embedded Android and Linux, and by December I was somewhere else again.
+I'd also started contributing to [Create T3 App](https://github.com/t3-oss/create-t3-app/commit/9265c4a25b18961e93259fabf4c501b1013412f6) and porting tests to tRPC v10. In March 2023 I got [a change into tRPC](https://github.com/trpc/trpc/commit/9c6ff8f2b29f85f4a3c2b1d38322c649b2de6706) that let you nest routers by writing a plain object. If you've ever left out a `router()` when doing that, hi!
 
-## Zephyr and two months across the US
+Three months later I wrote [a whole post about how empty my GitHub graph was](/blog/reflections-on-a-github-contribution-graph/).
 
-That next stop was [Zephyr Cloud](https://zephyr-cloud.io/), where I work on Module Federation and edge infrastructure.
+Reading it again, I was giving myself a really hard time over a couple of quiet months.
 
-Six months in, the job put me on a plane and I spent almost two months crossing the US: Atlanta, Miami, New York, Seattle, San Francisco, and Austin. I [wrote the whole trip up](/blog/my-bizarre-dev-adventure/) when I got back, but the highlight reel still feels a little unreal:
+At NEXIONA I'd moved on to full stack and by January 2023 I was the lead architect working with about fifteen people across three teams. We built software for industrial IoT. One of the things I got to do there was migrate our builds from Webpack 3 to Vite. By the time I finished work I had very little energy left for my own stuff.
 
-- customs put me in a room for 30 minutes and refused to tell me why
-- I accidentally took someone else's suitcase home from the airport, and it turned out to be a rush order
-- there was an alligator hanging out at the entrance of my hotel in Miami
-- I ran into Michael Peña on a random walk in Atlanta
-- I spent a few days in Seattle with [Zack Jackson](https://x.com/ScriptedAlchemy), the creator of Module Federation
-- I ended up at [Theo's](https://x.com/t3dotgg) place one evening in San Francisco
-- I fired a gun for the first time, in Texas, obviously
+I'd just been to JSDay Canarias, where I got to hang out with [Kent](https://twitter.com/kentcdodds), [Tejas](https://twitter.com/TejasKumar_), [Aleksandra](https://twitter.com/aleksandrasays), [Sandrina](https://twitter.com/a_sandrina_p) and Stoyko from the T3 community. I came home wanting to contribute to open source again. I also wrote quite a bit about how out of place I felt around people like them.
 
-Almost none of that list is about writing code. It was mostly just showing up, hanging out in rooms with people I'd only known online for years, and seeing what happened.
+Less than a year later, in April 2024, I gave my first talk at Coruña WTF. [It was about Effect](/talks/effect-ts-coruna-wtf/). By December I was back at the same meetup [talking about tRPC](/talks/trpc-corunna-wtf/).
 
-The one moment that _was_ about code happened during a customer pitch. They challenged me to prove Zephyr was actually as fast as I was claiming, so I found a bug in their docs, patched it live in prod, and kept going with the demo.
+In between I managed to get the folks at [CNCF Galicia](/talks/wireguard-and-zerotier-cncf/) to let me talk about my home network. That's where I first introduced [my Planetary Datacenter](/blog/my-planetary-datacenter/).
 
-![Zack Jackson's tweet about the patch in prod](./images/my-bizarre-dev-adventure-tweet.webp)
+## I went back to the Ucha
 
-Shipping a quick patch to prod is a normal Tuesday. Doing it live while the customer is watching is the kind of thing other people end up telling stories about for you.
+I left NEXIONA in May 2024 and spent a few months at Fever working on self-service kiosks running Android and Linux. Then Zack got in touch and asked if I could give them a hand at [Zephyr Cloud](https://zephyr-cloud.io/). I joined in December.
 
-## Starting Blacktar
+In March 2025 I went on [Radio Voz](/talks/radio-voz-interview/) to talk about getting into software development. I had to check the dates on this one. The interview, the [WordPress meetup in Ferrol](/talks/wordpress-ferrol/) and my [talk about SQLite at Lareira Conf](/talks/lareiraconf/) all happened in the same week.
 
-In October 2025 I took another big step and opened my own company alongside my job at Zephyr: [Blacktar Engineering Works](https://blacktar.works). It's an independent software consultancy where I work on custom software, architecture consulting, fractional CTO work, and system integrations.
+Two weeks later I was at [CommitConf](/talks/zephyr-commitconf/) explaining how we deploy things at Zephyr.
 
-The landing page doesn't have much of a sales pitch. If you're building something and want a second pair of eyes or hands, you can just book a 30-minute call to talk shop about it. Honestly, it's not that different from the conversations I was already having in conference hallways, just with an invoice at the end.
+I was still messing around with industrial hardware too. In May I [wrote about IoT Gateway](/projects/iotgw/), a project I'd been working on with Raimon and Oriol. You could plug a machine into the network and have it boot and configure itself without anyone having to go there with a USB stick.
 
-(The IoT years didn't completely disappear either. That same year Raimon, Oriol, and I shipped [IoT Gateway](/projects/iotgw/), an industrial IoT platform.)
+Then I spent [almost two months in the US](/blog/my-bizarre-dev-adventure/). My boss, [Zack Chapple](https://x.com/Zackary_Chapple), picked me up at the airport in Atlanta, took me to Costco and introduced me to his family. Around midnight we had to go back to the airport because I'd brought somebody else's suitcase to his house.
 
-I'm still figuring out the running-a-company part as I go, and I don't want to pretend I have it all sorted. There's probably a separate post in that once I've made a few more mistakes.
+At RenderATL I finally met Shane, Lois and Sika in person. Lois had already [reviewed a post on this blog](/blog/my-obsidian-workflow/) over a year earlier. One night the queue for the after-party went all the way around the building, so Shane, Chris, Lois and I went for a walk and [ran into Michael Peña](/blog/my-bizarre-dev-adventure/#day-2-4-renderatl-madness).
 
-## Going back to my old school, then Shanghai
+In Seattle I spent a few days with [Zack Jackson](https://x.com/ScriptedAlchemy) talking about JavaScript engines and where to run all the code we were shipping around with Module Federation. In the trip post I said I'd write about that separately. I ended up giving a few talks about it instead.
 
-In November 2025 I went back to CIFP Rodolfo Ucha, the same vocational school I'd left five years earlier, to give a talk called [Lessons from a Keyboard Basher](/talks/cifp-rodolfo-ucha-ensenanzas/).
+That was also the trip where a customer asked me to prove how fast Zephyr was during a demo. I fixed an issue in their docs in prod and [Zack tweeted about it](https://x.com/ScriptedAlchemy/status/1943557725889188123).
 
-![Giving the talk at CIFP Rodolfo Ucha](../talks/images/picateclas-3.webp)
+![Zack Jackson's tweet about the live fix](./images/my-bizarre-dev-adventure-tweet.webp)
 
-I gave the students three pieces of advice: get involved with the community, write about what you learn, and pick projects that tell a clear story. None of those three was "get better at coding". Without really realizing it, I was already telling them the exact thing I'm writing here.
+I'd never seen their codebase before. Finding the file took longer than deploying the fix. The commit hook was still running when the change went live.
 
-Then 2026 happened, and somehow the talk schedule ended up reading A Coruña, Singapore, London, Madrid, Shanghai, Alicante, and Bologna.
+By October I was giving [a talk about 10ms deployments](/talks/gsas-module-federation-zephyr/) at the Global Software Architecture Summit.
 
-Shanghai is where that second photo comes from. I gave a talk about [federated Nuxt](/talks/viteconf-shanghai-federated-nuxt/), and for the closing demo I ran Bad Apple with every single frame of the video packaged as its own microfrontend, loaded and unloaded through one runtime at 24fps.
+That year I also started my own company, [Blacktar Engineering Works](https://blacktar.works), alongside my job at Zephyr. That's where I take on consulting work and build software for other people.
 
-![Bad Apple on stage at ViteConf Shanghai](../talks/images/viteconf-shanghai-7.webp)
+On November 28th I went back to the Ucha to give a talk called [Lecciones de un picateclas](/talks/cifp-rodolfo-ucha-ensenanzas/).
 
-## When the building got cheap
+![Giving Lecciones de un picateclas at CIFP Rodolfo Ucha](../talks/images/picateclas-3.webp)
 
-The funny part about how these ten years wrapped up is that I didn't even build the Bad Apple demo by hand. I gave Codex a ridiculous prompt and it came back working. The actual coding, which used to be the whole project, was the part I didn't do.
+One of my slides said _Me gusta perder el tiempo_. I like wasting time.
 
-So what was left for me? Coming up with the idea in the first place, and then proving it held up, which is trickier than it sounds. For 5,258 microfrontends playing a video, "it works" means holding 24fps, which gives you under 42ms per frame for 3 minutes and 39 seconds straight.
+I showed the students the games I used to play, my first portfolio and how I'd ended up getting that first job. I even had a slide with the two options I'd had when I couldn't get a place on the course. _¿Espero? ¿Aplico?_
 
-That's why I kept DevTools open right next to the video on stage in Shanghai. You can see what's happening in real time:
+Five years earlier I'd been sitting where they were. Now I was giving them advice on how to get their first job and telling them I'd started a company. I'd only just finished my web development diploma myself, four years into getting paid to do web development.
 
-- the same two requests firing over and over, a `remoteEntry.js` of 1.1 kB and a frame chunk of about 12 kB
-- payload sizes staying steady from one frame to the next
-- most responses coming back in a few milliseconds, well under 42ms
-- the frame counter in the player bar steadily climbing toward 5,258
+## Three days in London
 
-None of that is complicated to read, but it makes all the difference between saying "the agent built it and it works" and letting a whole room watch it hold together live.
+In January this year I went back to [Coruña WTF](/talks/coruna-wtf-module-federation-infrastructure-superposition/) to talk about the stuff Zack and I had been discussing in Seattle. If my app can load a piece of code when it needs it, why do I have to decide which machine is going to run it when I deploy it?
 
-For the last ten years, putting my work in front of people was the part I picked up slowly and mostly by accident. Now that the building part is getting cheaper and faster to automate, picking something worth making, proving it works, and standing next to it feels like the part that matters most.
+Three weeks later I was in Singapore [giving the talk in English at CityJS](/talks/cityjs-singapore-superpositioned-infrastructure/).
 
-It's hard to say what that means for someone starting out today with a Raspberry Pi and no audience. Maybe it's easier now because building is cheap, or maybe it's harder because everyone else can build just as fast. I genuinely don't know.
+![Speaking at CityJS Singapore in February](../talks/images/cityjs-singapore-1.webp)
 
-I also have no idea what the 2036 photo is going to look like, though I'm pretty sure it'll be even more unreasonable than these two. All I know is what I'd tell the version of me holding that Game Boy, and it's the title of this post.
+In March I wrote the [first version of the Module Federation plugin for Astro](https://github.com/module-federation/astro/commit/262ec5bbdfa61ff0f9e43c93d534f27466d81a37). So far I've resisted the urge to split this blog into microfrontends.
 
-Turns out it still applies to the guy on the stage, too.
+In April I joined Dan Neciu and Zack Chapple on [Señors at Scale](/talks/senors-at-scale-federated-systems/). We got into a problem I'd spend quite a bit more time on this year. Once you've loaded a new version of a module in Node.js, how do you get rid of the old one?
+
+Then I went to London. On Wednesday I gave [a talk at JS Monthly](/talks/js-monthly-london-superpositioned-infrastructure/). On Thursday I ran [a Module Federation workshop at CityJS](/talks/cityjs-london-module-federation-workshop/) where we got apps built with different frameworks and bundlers to load each other's code.
+
+![The Module Federation workshop at CityJS London](../talks/images/cityjs-workshop-3.webp)
+
+On Friday I was back at CityJS [talking about AI agents](/talks/cityjs-london-federation-specialists/) and which tools I'd let each of them use.
+
+## About that video player
+
+Back in February I'd asked Codex to split Bad Apple into individual frames and turn each one into a microfrontend. I wanted to see how far I could push the Module Federation runtime. At 24 frames per second it had about 42ms to load a frame, display it and move on to the next one.
+
+What surprised me was how long I could leave it running. [It played the whole thing](https://www.youtube.com/watch?v=NHIAULEsbRg).
+
+In May I gave a talk at [MadVue in Madrid](/talks/madvue-superpositioned-vue-components/) about sharing Vue components between applications. Five years after making that COVID tracker to see what was new in Vue 3, I got to finish a Vue conference talk by playing Bad Apple.
+
+In July I was working on the Nuxt integration. Say Nuxt renders a page on the server using version 1 of your component. Somebody deploys version 2 while the HTML is on its way to your browser. We had to make sure the browser knew to ask for version 1.
+
+I made [my first commit to `@module-federation/nuxt`](https://github.com/module-federation/nuxt/commit/e993e71d6a9e83c4443f9242d5fa38e99f874df0) on July 2nd. Sixteen days later I was on stage at [ViteConf Shanghai](/talks/viteconf-shanghai-federated-nuxt/) talking about that very problem. We were still ten days away from [0.1.0](https://github.com/module-federation/nuxt/commit/5e82c70231901cb6e488857d5ae206a7a54f05ac).
+
+And here's the other picture.
+
+![Bad Apple playing next to the Network tab in Chrome at ViteConf Shanghai](../talks/images/viteconf-shanghai-7.webp)
+
+I love how much of that screen I gave to the Network tab. If you look closely you'll see a `remoteEntry.js` and a chunk with the frame in it. Then another `remoteEntry.js` and another chunk. That goes on for three minutes and 39 seconds.
+
+If I'd closed DevTools it would've looked like I'd flown all the way to China to show people a YouTube video.
+
+## What happens to the old code?
+
+In September I got to talk about [the history of bundlers at Alicante Frontend](/talks/alicante-frontend-road-to-rspack/). Having had to get a Webpack 3 codebase onto Vite, I had quite a bit to say about switching bundlers. Two days later at [React Alicante](/talks/react-alicante-rspack-module-federation/) I used a shop as an example of how to deploy a new checkout without rebuilding the rest of the site.
+
+Four days after that I was in Bologna at [NodeConf EU](/talks/nodeconfeu-federated-but-contained/), back to the question from the podcast. Say the checkout loads a new set of pricing rules every time someone deploys them. How many old versions are you keeping in memory?
+
+![Talking about unloading modules at NodeConf EU in Bologna](../talks/images/nodeconf-eu-1.webp)
+
+You can keep importing the same ES module with a different query string and Node will happily give you a new copy every time. Getting it to forget the previous ones is a pain in the ass.
+
+In October I got the [TanStack integration](https://github.com/module-federation/tanstack/commit/797fc94a1fbd083924fcd49538c9cf934e923844) merged. In November I found myself writing a test for [Electron](https://github.com/module-federation/electron/commit/fbd816ad54b6751b25a6835d2da9e6833d1b2872) to make sure it _kept_ the old copy. If you open your laptop on a plane without Wi-Fi, I'd quite like the desktop app you used yesterday to still work.
+
+That test loads the app, shuts down the server and opens the app again. I had to clear Chromium's cache in between to make sure it was my code doing the caching.
+
+## One week
+
+I forgot I'd put a picture of [my life calendar](/blog/reflections-on-a-github-contribution-graph/#the-comeback-plan) in that post about GitHub. It's a poster with a little square for every week of my life. Some of my friends found it a bit grim.
+
+The meetup on Wednesday, the workshop on Thursday and the talk on Friday in London all fit in one of those squares.
+
+I couldn't tell you if I made a single commit that week without going back to check.
+
+I think I'd send the workshop photo back to myself in 2023. I was so worried about whether I belonged at a JavaScript conference. Three years later a room full of people showed up on a Thursday in London to write JavaScript with me.
 
 ---
 
 ## Want to work together?
 
-If you made it this far and want to know more about what I'm up to, or you're looking for someone to jump into your team and help with the hard parts, I put together [nstlopez.me](https://nstlopez.me) for the personal consulting, training, and speaking side of my work.
+I put together [nstlopez.me](https://nstlopez.me) this November if you'd like to know a bit more about me and the consulting work I do.
 
-![Screenshot of nstlopez.me](./images/nstlopez-me.webp)
+![My personal site, nstlopez.me](./images/nstlopez-me.webp)
 
-Most of what I do there is hands-on: joining engineering teams directly to untangle frontend architecture, build tooling (Module Federation, Rsbuild, Vite), infrastructure, or getting AI to do real work inside a product. I also run workshops and give talks in both English and Spanish.
-
-If any of that sounds useful, take a look at [nstlopez.me](https://nstlopez.me) and drop me a note.
+I work directly with engineering teams on their own code. If you're halfway through a migration, trying to get Module Federation working with your stack or would like me to run a workshop like the one in London, [drop me a note](https://nstlopez.me). I give talks and workshops in English and Spanish.
