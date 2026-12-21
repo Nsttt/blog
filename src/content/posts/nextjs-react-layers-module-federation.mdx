@@ -1,0 +1,215 @@
+---
+title: "How Next.js resolves 'react' and why layers matter for Module Federation"
+description: "Which React do you get? We’re on the server, by the way. That still leaves us with two answers."
+image: "./images/mf-layers-0.webp"
+socialCard:
+  label: "Next.js / Module Federation"
+  headline: "Which React\ndo you get?"
+  illustration: layers
+pubDate: "2026-12-14T13:29:58Z"
+expectedReadTime: 7
+tags: ["nextjs", "react", "rspack", "module-federation"]
+draft: false
+---
+
+I wanted to explain why Rspack’s new layer support for Module Federation is so cool.
+
+Take a product page in Next.js. The page is a Server Component. The little + button next to the quantity is a Client Component. Both files import React the same way.
+
+```js
+import * as React from 'react'
+```
+
+Which React do you get?
+
+We’re on the server, by the way. That still leaves us with two answers.
+
+On the first page load, Next.js runs the Server Component and also renders the Client Component to HTML.
+
+The button can call `React.useState(1)` to set the initial quantity.
+
+The React that the page imports doesn’t even export `useState`.
+
+![On the server, ProductPage gets React without useState while Quantity uses the SSR build to render the button. In the browser, a third React build hydrates Quantity.](./images/mf-react-exports.webp)
+
+In the App Router’s [webpack config](https://github.com/vercel/next.js/blob/8556743b21c0b2125a98d677a08a0615a6edcf20/packages/next/src/build/webpack-config.ts#L1638-L1686), Next.js checks the layer of the module doing the importing. That’s **`issuerLayer`**. Follow it through to [the React aliases](https://github.com/vercel/next.js/blob/8556743b21c0b2125a98d677a08a0615a6edcf20/packages/next/src/build/create-compiler-aliases.ts#L396-L504) and you’ll find two different paths in the Node build.
+
+```js
+// Server Component (runs on the server)
+'next/dist/server/route-modules/app-page/vendored/rsc/react'
+
+// Client Component (rendered to HTML on the server)
+'next/dist/server/route-modules/app-page/vendored/ssr/react'
+
+// Same Client Component (hydrated in the browser)
+'next/dist/compiled/react'
+```
+
+Then the browser hydrates the button. On the standard React channel, that same line in the button now resolves to `next/dist/compiled/react`. We’ve gone through three aliases and you haven’t even clicked the thing yet.
+
+## What if both layers point to the same file?
+
+What got me started writing about this was the [Lynx PR in Module Federation](https://github.com/module-federation/core/pull/4907).
+
+Lynx needs code for the background thread and the main thread. The plugin gives each expose a layer and you carry on importing `catalog/Card`.
+
+Next.js used the layer to choose a file. Here the plugin has already chosen the file. It wants Rspack to build it twice.
+
+![Lynx exposes the same Card source as ./Card in the background layer and ./Card__main_thread in the main thread layer.](./images/mf-lynx-exposes.webp)
+
+Now, say `Card` imports a little in-memory cache. How many times does the line that creates the cache run?
+
+We can get rid of ReactLynx, the UI and even the second thread to try this out. Both copies of the module below run in the same Node process, in the same container.
+
+Naturally, we called them “server” and “client”.
+
+```js
+server.cache.set('id', 42)
+client.cache.get('id') // undefined
+```
+
+There’s one line in the entire app that creates a `Map`. It’s in `cache.js`, which we haven’t even exposed.
+
+![module.js exports __webpack_layer__ and re-exports the cache from cache.js, where a single line creates a new Map.](./images/mf-layers-1.webp)
+
+## Where did 42 go?
+
+Let’s take the layers out for a minute. Here’s the `exposes` config for the enhanced `ModuleFederationPlugin` in `@rspack/core`.
+
+```js
+exposes: {
+  './server': { import: './module.js', name: 'server' },
+  './client': { import: './module.js', name: 'client' }
+}
+```
+
+Since we’re in Node we can just `require` the CommonJS container and ask it for both modules.
+
+```js
+const container = require('./container.js')
+await container.init({})
+
+const server = (await container.get('./server'))()
+const client = (await container.get('./client'))()
+
+server.cache.set('id', 42)
+client.cache.get('id') // 42
+```
+
+If you’ve never had to write those slightly ridiculous double parentheses, **`get`** gives you a factory. The last pair calls it.
+
+If you look up `./client` in `mf-manifest.json` it tells you to load `client.js`. Look up `./server` and it tells you to load `client.js` as well.
+
+So much for carefully naming those chunks.
+
+Now put the layers back in.
+
+![Both exposes import ./module.js. Assigning the server and client layers produces separate server.js and client.js chunks.](./images/mf-layers-2.webp)
+
+We get `server.js` and `client.js`, and we’re back to getting `undefined`.
+
+The 42 is still there. Ask `server.cache` for it.
+
+![Each copy of module.js imports cache.js in its own layer. The server Map holds 42 under the key 'id' and the client Map is empty.](./images/mf-cache-copies.webp)
+
+## What got built twice?
+
+The Rspack team recently made it possible to [set a layer directly on an expose](https://github.com/web-infra-dev/rspack/pull/14912). Rspack has had [layers](https://rspack.rs/guide/advanced/layer) for a while, and we already use them in [Module Federation for Next.js](https://github.com/module-federation/core/blob/3f9bf00381ad8793b34392eb6f097db47f35b199/packages/nextjs-mf/src/plugins/NextFederationPlugin/index.ts#L182-L196). There we have webpack rules that look for things like `?ssr` and `?client` at the end of the request.
+
+In this example even the requests are identical. Here’s [the line in Rspack](https://github.com/web-infra-dev/rspack/blob/12d01ffff687dc14087ef875048249b4bb02c034/crates/rspack_core/src/normal_module.rs#L155) that gives us two modules for `./module.js`.
+
+```rust
+format!("{module_type}|{request}|{layer}")
+```
+
+Change the layer and you change the module identifier. That accounts for the two copies of `module.js`.
+
+Now follow the import one file further. By default `cache.js` inherits the layer of the module that imported it. One copy ends up in `server` and the other in `client`. Each runs `new Map()` once.
+
+Which also means we can leave both exposes alone and put just `cache.js` in a layer of its own.
+
+![A rule assigns cache.js to the common layer, so the server and client copies of module.js both import the same cache.](./images/mf-layers-3.webp)
+
+That’s why `module.js` exports its layer in the first snippet. We can check whether we’ve accidentally put the whole lot in `common`.
+
+```js
+server.layer                  // 'server'
+client.layer                  // 'client'
+server.cache === client.cache // true
+```
+
+“common” has absolutely no significance here. We tried “potato” too. It works.
+
+## What did we put in shared?
+
+Nothing. We haven’t even got a host yet.
+
+Both imports in that last build resolve to the same local module. What we’d quite like to do now is let the host supply the cache for the server copy of `module.js` and leave the client alone.
+
+We’ll take out the rule for `cache.js` and put this in the remote’s Module Federation config.
+
+![The shared configuration matches imports from the server layer with issuerLayer, builds the local cache in the server layer and looks for providers in the ssr share scope.](./images/mf-layers-4.webp)
+
+There are two imports of `./cache.js` to choose from. **`issuerLayer`** lets us pick the one coming from the server copy of `module.js`. Next.js uses [the same check](https://github.com/vercel/next.js/blob/8556743b21c0b2125a98d677a08a0615a6edcf20/packages/next/src/build/webpack-config.ts#L1436-L1461) to decide what to do when you import `server-only` or `client-only`.
+
+Have a look at [what Rspack puts in the manifest](https://github.com/web-infra-dev/rspack/pull/14913) for each expose.
+
+![The manifest lists cache in requiredShared for ./server, with layer server and share scope ssr. The ./client entry has no requiredShared field.](./images/mf-layers-5.webp)
+
+Only `./server` has a `requiredShared` entry. There are two names in there that we could quite easily have called the same thing. We gave the layer the name **`server`** and the share scope the name **`ssr`**.
+
+## What if the host already has a cache?
+
+We put 42 in the host’s `Map` before loading the remote. Then we ran the same remote three times without rebuilding it.
+
+First we registered the host’s cache in the `server` layer and left it in the `default` share scope. The remote happily loaded its own empty `Map`.
+
+Then we called both the layer and the scope `ssr`. Still empty.
+
+In the first run we had the right build of the cache registered in the wrong place. In the second, Federation was looking in the right place, the **`ssr`** share scope, but the host had registered its cache for the wrong **layer**.
+
+So we left the scope alone and changed the host’s layer back to `server`.
+
+```js
+server.cache.get('id') // 42
+client.cache.get('id') // undefined
+```
+
+![The server reads undefined with scope default and layer server, then again with scope ssr and layer ssr. Scope ssr and layer server return 42.](./images/mf-scope-results.webp)
+
+## How many times did that line run?
+
+Just to be sure, we went back to the remote’s `cache.js` and doubled the number of lines in the file.
+
+```js
+console.log(__webpack_layer__)
+export const cache = new Map()
+```
+
+With the host’s cache in the wrong share scope, it printed **`server`** and **`client`**. Once we got the scope and the layer right, it just printed **`client`**.
+
+By the time we loaded the remote, the host had already created a `Map` and put 42 in it. We checked that the server got the very same object.
+
+```js
+server.cache === cache // true
+```
+
+So we ended up with two Maps again. That line in `cache.js` ran once.
+
+It made the empty one.
+
+## Why is this important ?
+
+Say one team owns the product page and another owns the little cart icon in the header. Each team builds and deploys its part of the site independently.
+
+You click +. The quantity goes up to two. The header still says one.
+
+Both teams can open the console and show you that they’re reading the cart correctly. They’ve got a cart each.
+
+On the server we had a perfectly good reason to want two different builds of React. In the browser we’d quite like those two components to share one cart.
+
+Layers let the framework tell Rspack which build of a module it needs. With Module Federation, the teams can agree to share the same instance of the cart store even though they build their apps separately.
+
+It’s perfectly fine for the two teams to ship a week apart.
+
+It’s a bit much for the two numbers to update a week apart.

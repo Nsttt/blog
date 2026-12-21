@@ -1,0 +1,159 @@
+---
+title: "My Planetary Datacenter II: Regions"
+description: "If my house goes offline, my services automatically restart in another country with the same IPs. What happens to the file I sent you yesterday?"
+image: "./images/planetary-datacenter-ii-topology.webp"
+socialCard:
+  label: "My Planetary Datacenter II"
+  headline: "One homelab.\nTwo regions."
+  illustration: regions
+pubDate: "2026-12-12T14:05:57Z"
+expectedReadTime: 9
+tags: ["homelab", "networking", "virtualization", "gitops", "ai"]
+draft: false
+---
+
+Almost two years ago, in [part one](/blog/my-planetary-datacenter/), I wrote this about my homelab.
+
+> And in a worst case scenario, migrating can be done with a _click of a button_.
+
+I love how I casually threw that in there and then went on to explain which Wi-Fi access point I bought.
+
+I've been tinkering with my _Planetary Datacenter_ for four years now. These days, if my house goes offline, my services automatically restart on a second Proxmox host in another country. They even keep their IPs.
+
+Take the little app I use to send people files. I don't have to change a single DNS record or touch the config on my reverse proxy when it moves.
+
+Now, if I sent you a link yesterday and my house went offline today, where's your file?
+
+## How I move an IP to another country
+
+In part one I described [ZeroTier](https://www.zerotier.com/) as a big virtual switch. I've since gone a little overboard and [drawn the whole thing as an MPLS network](https://dc.nstlopez.com/). You can click around the diagram and follow the connections.
+
+If you've ever worked with MPLS, the layout should look familiar. The UDM at home is my provider edge. The two networks I want to extend between sites, Services and DMZ, are my VPLS instances. In my version, ZeroTier carries the Ethernet frames between sites. I get to play ISP without buying a bunch of carrier routers.
+
+![Region 1 at home. The UDM connects the Services and DMZ VLANs to the overlay. Five VMs run the applications and mount storage from the NAS.](./images/planetary-datacenter-ii-region1.webp)
+
+The file transfer app used to live on a VM called `misc`. If you've ever had a folder called `misc`, you know how that went.
+
+I ended up moving it, n8n and a few other public services to a new VM called `edge`. I only attached it to the DMZ. There's no reason for a file uploader to sit on the same network as my private apps.
+
+I could publish a port on the VM and point my reverse proxy at it. That would tie the proxy config to whichever VM happens to run the app. So I give the container its own address on the DMZ using [macvlan](https://docs.docker.com/engine/network/drivers/macvlan/). The fun bit is what I use as the parent interface.
+
+On the VM, Docker attaches to a VLAN interface on top of ZeroTier. At home, the UDM bridges that VLAN to the physical DMZ. As far as the reverse proxy is concerned, the container is plugged into my switch at home.
+
+To move it, I stop the old container and start it on a VM attached to the same VLAN. The IP and MAC are in the Compose file. The proxy keeps talking to the same address. This works between two VMs on my Proxmox box at home, and the same trick works across regions.
+
+I used to let Docker generate the MAC. ZeroTier silently dropped traffic from some of those addresses. So I could "fix" a perfectly healthy container by recreating it with the exact same Compose file. Docker would pick a different MAC. That's why I pin it now.
+
+Your file, by the way, is in `/tmp`.
+
+Inside that container, `/tmp` is an NFS volume on my TrueNAS box. When I moved the app to `edge`, it mounted the same share and all the files were there. If I did that in Region 2, your download would still depend on the NAS at my house.
+
+## What happens when my house goes offline?
+
+![Region 2 has a standby slot for each of the five groups of services and a replica of the storage array at home.](./images/planetary-datacenter-ii-failover.webp)
+
+The NAS at home replicates its data to Region 2. Each group of services, or _cell_ on the map, has a standby slot there.
+
+If Region 1 goes down, Region 2 automatically promotes its copy of the data and starts the core services first. Once DNS is up, the other cells follow. By the time the file transfer app starts, its `/tmp` points at the copy in Region 2.
+
+So you can use the link I sent you yesterday. If you were halfway through the download when the house went offline, you'll have to retry it. And if I uploaded the file five seconds before the power went out? That depends on whether it made the last sync. Replication is asynchronous.
+
+I manage both hosts through [Proxmox Datacenter Manager](https://www.proxmox.com/en/products/proxmox-datacenter-manager/overview). I also use Region 2 to keep an eye on Region 1.
+
+I'm perfectly fine with Grafana going down with the house. What I'd quite like at that point is for my phone to tell me about it.
+
+So Grafana runs at home on TrueNAS. [Alloy](https://grafana.com/docs/alloy/latest/) pushes metrics and logs out to Prometheus and Loki in Region 2. I also check my public services from there, over the internet, the same way you'd reach them. Alertmanager runs there too.
+
+Of course, I also self-host [ntfy](https://ntfy.sh/), the service that sends me push notifications. At home. So alerts about the house being unreachable go through the public ntfy service as well. And in case the machine doing all the monitoring dies, it regularly checks in with [Healthchecks](https://healthchecks.io/). If the check-ins stop, Healthchecks alerts me.
+
+## How a glibc update broke my routing
+
+The hardest time I had getting two VMs to talk to each other was when they were on the same physical machine.
+
+I put Datacenter Manager behind the reverse proxy and kept getting timeouts.
+
+The request arrived over the LAN. The VM looked up how to get back to the proxy, found a route advertised by ZeroTier and sent the reply out that way.
+
+I actually _want_ that route on my laptop when I'm away. At home I install a more specific route on the servers so the LAN wins. That fixed it.
+
+Then a few weeks later an unattended `glibc` update broke it again.
+
+The update caused systemd to re-execute, which restarted `systemd-networkd`. On startup, networkd cleaned up the routes my script had added. The script ran at boot. Nobody had rebooted.
+
+I now put those routes in a drop-in for the interface that networkd manages. It can restart as often as it likes.
+
+## Whatever happened to Portainer?
+
+At the end of part one I asked if anyone knew of a good alternative to Portainer. I still wanted a UI. I like being able to open a browser, look at the logs and restart a container. I also wanted to be able to tell you which VM runs the file transfer app by looking at the repo.
+
+I ended up going with [Komodo](https://komo.do/). This is an excerpt from the actual stack definition.
+
+```toml
+[[stack]]
+name = "transfer"
+
+[stack.config]
+server = "edge"
+run_directory = "docker/transfer"
+project_name = "transfer"
+```
+
+The Compose file in that directory tells me which network it joins and where `/tmp` really is.
+
+![The infrastructure repo has two paths. I run OpenTofu to create VMs in Proxmox. Komodo syncs the stack definitions and its agents run Docker Compose on the selected VM.](./images/planetary-datacenter-ii-git-control-plane.webp)
+
+I use [OpenTofu](https://opentofu.org/) to create the VMs. I have a `docker-host` module that takes care of cloud-init, Docker and ZeroTier. I run `./tf apply` myself. The state and lock live in a versioned bucket in [RustFS](https://github.com/rustfs/rustfs) on the NAS.
+
+Komodo Core runs on TrueNAS. Its ResourceSync reads the TOML files in Git, and a Periphery agent on each Docker VM connects back to Core to pick up work. When I deploy a stack, that agent runs Compose on the VM. I kept the original Compose project names so that on the machines where I was only replacing Portainer, Compose would pick up the existing volumes.
+
+When I finally deleted the Portainer VM in November, I had 20 stacks in Git. I'm up to 31 now, including the monitoring agents. And given GitHub's recent track record, I figured I might as well host Git too. I installed [Forgejo](https://forgejo.org/) on TrueNAS.
+
+### I ran a secrets manager for a few hours
+
+I got [OpenBao](https://openbao.org/) running on the NAS, set up the unseal process, enabled audit logging and hooked it up to Authentik so I could log in with my usual account.
+
+What I needed it for was a bunch of `.env` files.
+
+I removed it that same evening. Now I keep a `stack.env` encrypted with [SOPS](https://getsops.io/) and [age](https://age-encryption.org/) next to each Compose file that needs one. I can bring a stack up without first bringing up a secrets manager.
+
+Komodo has a setting called `compose_cmd_wrapper`. Mine looks like this.
+
+```sh
+sops exec-env stack.env '[[COMPOSE_COMMAND]]'
+```
+
+I tried it on [Doop](https://github.com/doop-design/doop), the first app I moved. It deployed fine. Then I opened the deployed configuration in Komodo and there were my secrets in plain text.
+
+I'd wrapped `docker compose config` too. Compose substitutes the environment variables into the YAML, prints the result and exits. Komodo saves that output. SOPS had done exactly what I asked it to do.
+
+I redacted the stored output and limited the wrapper to `build`, `pull` and `up`. There's a tradeoff here. I used to write `${VAR:?}` so Compose would complain if a variable was missing. Now `config` runs without those variables, so I use `${VAR}` and lose that check.
+
+## Six containers, one IP
+
+After all that work to give each container its own IP, I went and put six of them on the same one during the move to Komodo.
+
+![The media setup during the migration. Six containers shared the VPN gateway's network namespace. Other apps had their own addresses or used a private Docker bridge.](./images/planetary-datacenter-ii-egress.webp)
+
+I already had qBittorrent and Prowlarr sharing [Gluetun](https://github.com/passteque/gluetun)'s network namespace. I moved my Sonarr and Radarr instances in there too. They all go out through the VPN, and Prowlarr can talk to the others over `localhost`.
+
+Of course, if you run two instances of Sonarr on what's effectively the same machine, they both want to listen on the same port. I had to change what the apps themselves listened on. Changing the Docker port mapping wouldn't help with two processes trying to bind the same socket.
+
+When an exit IP gets rate limited, I run a Komodo action called `rotate-vpn`. It asks Gluetun to reconnect. In my test I had a new exit IP nine seconds later and all six containers were still running.
+
+## About that button
+
+I paired with an AI coding agent for most of this rebuild. I trusted it with quite a bit of the work. It could look up which network a VM was on, where the data lived and how to deploy a stack, all in the same repo. A second agent independently reviewed each of the 25 pull requests in the initial migration.
+
+The part I enjoyed was figuring out how to test some of this stuff. How do you get a coding agent to check that your printer works?
+
+We moved the USB passthrough to another VM and put CUPS and SANE together in a single stack. Both containers were running. I still couldn't print from my Mac. CUPS was missing the `ssl` directory it needed to create its certificate.
+
+Once we fixed that, we sent a print job over IPPS and scanned a page at 75 dpi through the scanner's API. I got the very technical job of checking that paper came out.
+
+The next hardware purchase I'd like to make is a dedicated box for AI workloads. For now I have an AI VM on the same Proxmox host as everything else at home. One of the things we moved onto it was the proxy the agent itself was using to talk to the model.
+
+If the agent stopped the old proxy, how was it going to make the next call to start the new one?
+
+We put both steps in a one-off Komodo procedure so Komodo could finish the move on its own.
+
+And almost two years after writing part one, I clicked the button.

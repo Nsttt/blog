@@ -1,0 +1,98 @@
+---
+title: "How I Use Bitwarden with Coding Agents"
+description: "My .env file is in .gitignore. Every time a coding agent creates a new worktree I get a reminder that it works."
+image: "./images/botwarden.svg"
+socialCard:
+  label: "botwarden"
+  headline: "Bitwarden for\ncoding agents"
+  illustration: botwarden
+pubDate: "2026-12-11T21:51:52Z"
+expectedReadTime: 4
+tags: ["bitwarden", "ai", "security", "typescript", "bun"]
+draft: false
+---
+
+I can have five worktrees of the same repo on my Mac and the integration tests will only pass in one of them.
+
+The one with the `.env` file.
+
+I could copy the file over to the other four. Now, if I change an API key, how many of those files do you think I'll remember to update?
+
+I already have the key in Bitwarden. I'd like to be able to ask a coding agent to run the tests in a fresh worktree and have the tests pick it up from there.
+
+[Kit Langton](https://github.com/kitlangton) built [2password](https://github.com/kitlangton/2password) to do this with 1Password. I use Bitwarden, so I ported it and called it [botwarden](https://github.com/Nsttt/botwarden).
+
+## Where's my API key?
+
+Say the tests need `OPENAI_API_KEY`. The agent runs `botwarden find openai`. This is what it gets back from the fake vault I use to test botwarden.
+
+```json
+{
+  "matches": [
+    {
+      "ref": "bw://22222222-2222-4222-8222-222222222222/field/credential",
+      "title": "OpenAI API Key",
+      "kind": "secure-note"
+    }
+  ]
+}
+```
+
+I made up the `bw://` bit. I can have two items called "OpenAI API Key" in Bitwarden, so I use the ID of the item. The rest of the URL tells botwarden which field to read.
+
+Bitwarden doesn't have an item type for API keys. I could save one as a login, but then I'd have the browser extension offering to log me into OpenAI with my API key. So I use a secure note with a hidden field called `credential`.
+
+The agent can use that URL to run the tests.
+
+```sh
+botwarden run \
+  --env "OPENAI_API_KEY=bw://22222222-2222-4222-8222-222222222222/field/credential" \
+  -- bun test
+```
+
+Botwarden asks the [Bitwarden CLI](https://bitwarden.com/help/cli/) for the item and starts `bun test` with the value of `credential` in `OPENAI_API_KEY`. The tests still read `process.env.OPENAI_API_KEY`. I haven't had to paste anything into the chat.
+
+For an app that needs a few keys, I put the `OPENAI_API_KEY=bw://…` line and the other references in a file called `.env.tpl`.
+
+```sh
+botwarden env run .env.tpl -- bun test
+```
+
+That file I can check into Git. The next time I create a worktree it's already there. If I change the key in Bitwarden, the URL stays the same.
+
+The CLI keeps a local copy of the vault, so if I change the key on my phone I run `botwarden sync` on my Mac.
+
+## What did I just unlock?
+
+If the vault is locked I get a dialog on my Mac asking for my master password. It tells me which botwarden command the agent ran and in which directory. The directory comes in handy when I have a few agents working on the same repo.
+
+I type my password there. Botwarden runs `bw unlock` and saves the session key in Keychain.
+
+With 1Password I can give a service account access to a single vault. With Bitwarden I've just unlocked everything my account has access to. I can tell `find` to look in a particular folder, but the next command can leave out `--folder` altogether.
+
+An agent running as my user can also run `botwarden read` and get the actual key without asking me again. When I'm done I run `botwarden lock` to clear the saved session and lock the vault.
+
+If you want to try it, log in to the Bitwarden CLI with `bw login`. I use [Bun](https://bun.sh/) to install botwarden and the [skill](https://github.com/Nsttt/botwarden/tree/main/skills/botwarden) that tells the agent how to use it.
+
+```sh
+bun add -g botwarden
+bunx skills add Nsttt/botwarden
+```
+
+## How I test this
+
+To find an item called "OpenAI API Key", botwarden runs `bw list items`. That gives me my entire vault, decrypted. I [strip out the values](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/src/vault.ts) before I even start searching.
+
+Every password and API key in [my fake vault](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/test/harness.ts) has the word `SECRET` in it. So this is how I check if `botwarden find` printed any of them.
+
+```ts
+expect(result.stdout + result.stderr).not.toContain("SECRET")
+```
+
+In [the test for `botwarden run`](https://github.com/Nsttt/botwarden/blob/botwarden-v0.1.2/test/cli.test.ts#L45-L72) I do the opposite. I run a little program that prints a few environment variables and check that I got the GitHub password and the OpenAI API key. I also check that the program didn't inherit my Bitwarden session key, master password or client secret.
+
+Of course, if one of the integration tests does a `console.log(config)`, the agent gets to see my API key too.
+
+I managed to do pretty much the same thing when I [moved my homelab to Komodo](/blog/my-planetary-datacenter-ii/#i-ran-a-secrets-manager-for-a-few-hours). I encrypted the `.env` file, decrypted it in memory and passed the variables to Docker Compose.
+
+One of the commands I ran was `docker compose config`. It printed the whole thing and Komodo saved me a copy.

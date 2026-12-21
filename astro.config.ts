@@ -29,7 +29,7 @@ const config: AstroUserConfig = {
     },
   },
   integrations: [
-    sitemap(),
+    sitemap({ filter: (page) => new URL(page).pathname !== "/projects/" }),
     prefetch(),
     mdx(),
     solidJs(),
@@ -37,6 +37,12 @@ const config: AstroUserConfig = {
     process.env.ZE ? withZephyr() : undefined,
   ],
   vite: {
+    build: {
+      // Inline small page styles (including the flow diagram) without also
+      // inlining larger scripts, images, or the shared site stylesheet.
+      assetsInlineLimit: (path, content) =>
+        path.endsWith(".css") ? content.byteLength < 6 * 1024 : undefined,
+    },
     plugins: [tailwindcss()],
   },
 };

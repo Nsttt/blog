@@ -1,0 +1,49 @@
+---
+title: "LMSafe: Keeping Hugging Face Models on My NAS"
+description: "I can still run a model after the author takes it off Hugging Face. Provided I haven't deleted it to make room for another one."
+image: "./images/lmsafe.svg"
+socialCard:
+  label: "LMSafe"
+  headline: "Hugging Face\non my NAS"
+  illustration: lmsafe
+pubDate: "2026-12-19T12:00:00Z"
+expectedReadTime: 2
+tags: ["ai", "homelab", "self-hosting", "typescript", "hugging-face"]
+draft: false
+---
+
+If a model disappears from Hugging Face tomorrow, I can still run it locally.
+
+Provided I haven't deleted it to make room for another model.
+
+I have a NAS at home. Why am I downloading the same model twice?
+
+So I wrote [LMSafe](https://lmsafe.nstlopez.com) to keep a copy of my models and datasets there.
+
+![A search for SmolLM2 in LMSafe. Two models are marked "In safe" and a blue line shows the progress of a third download.](https://raw.githubusercontent.com/Nsttt/lmsafe/74f5152c6b25f789f5f2476746dc66be055a8241/assets/screenshots/discover.png)
+
+I can archive a whole repo or pick just the GGUF file I want. LMSafe checks each file against the hash Hugging Face publishes. If the author fixes a typo in the README, the next update only downloads the README.
+
+The [code is on GitHub](https://github.com/Nsttt/lmsafe). You can [run it with Docker Compose](https://lmsafe.nstlopez.com/docs/).
+
+## How much space is left on my NAS?
+
+When I open _Stores_, LMSafe asks the filesystem how much space I have left. How long do you think it takes to get an answer if I turn off the NAS?
+
+On a hard NFS mount, it can take until I turn it back on.
+
+I put a timeout on the check. The page now says "not responding", but one of Node's worker threads is still waiting for the NAS. If I make the same call on every refresh, I can use up the entire pool just by reloading the page.
+
+So while that call is still pending, [each refresh waits on it](https://github.com/Nsttt/lmsafe/blob/a656c7954faea939b7f24788f5a582a8cde49e0c/apps/server/src/services/stores.ts#L19-L36).
+
+My [advice in the docs](https://lmsafe.nstlopez.com/docs/stores/) is to keep SQLite on a local disk and put the models on the NAS.
+
+Of course, I put SQLite on the NAS too.
+
+SQLite's write-ahead log normally relies on shared memory, which doesn't work across machines. On Linux I check `/proc/self/mountinfo` to see where the database lives. On NFS and SMB, LMSafe [uses a rollback journal](https://github.com/Nsttt/lmsafe/blob/a656c7954faea939b7f24788f5a582a8cde49e0c/apps/server/src/db/index.ts#L55-L64) and holds an exclusive lock on the database until it exits.
+
+That keeps a second instance out of the database as long as the share supports locking. If the NAS goes offline, though, my whole app can still hang waiting for SQLite.
+
+In [My Planetary Datacenter II](/blog/my-planetary-datacenter-ii/#about-that-button) I mentioned that I'd like to buy a dedicated machine to run models on.
+
+At least I know how I'm going to move the models over. I'll mount the same NFS share.
