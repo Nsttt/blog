@@ -70,6 +70,7 @@ const talkCollection = defineCollection({
         "meetup",
         "workshop",
         "podcast",
+        "livestream",
         "campus",
       ]),
     }),
