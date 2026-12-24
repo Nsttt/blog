@@ -1,0 +1,26 @@
+---
+title: "Building a Nuxt Module for Module Federation"
+description: "A live coding stream where Daniel Roe, Giorgio Boa, and I turned a Module Federation example into the first version of a Nuxt module."
+pubDate: "June 5, 2026"
+place: "Daniel Roe's live stream"
+lang: "English"
+category: "livestream"
+tags: ["nuxt", "module-federation", "vue", "vite", "live-coding"]
+---
+
+<iframe
+  class="w-full"
+  height="450"
+  src="https://www.youtube.com/embed/BXvMg5qrzR8"
+  title="Nuxt and Module Federation on Daniel Roe's live stream"
+  frameborder="0"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allowfullscreen
+></iframe>
+
+Giorgio Boa and I joined Daniel Roe's stream to bring Module Federation to Nuxt. We started from an example of Giorgio's where one Nuxt app loads components from another, and spent almost two and a half hours moving its hand-written configuration into a Nuxt module. Daniel leads the Nuxt core team and wrote the code. Giorgio maintains the Vite plugin for Module Federation, and the two of us explained that side.
+
+By the end, any component in a `components/exposed` folder was available to other apps, and the app loading them could use them in its templates without importing them. We left types for later, and the component names were still hard-coded.
+
+Daniel opened [a pull request](https://github.com/gioboa/module-federation-vite-examples/pull/7) with the result the same day. That code became the starting point for [`@module-federation/nuxt`](https://github.com/module-federation/nuxt), which I talked about [in Shanghai](/talks/viteconf-shanghai-federated-nuxt/) six weeks later.
